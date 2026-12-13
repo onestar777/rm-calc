@@ -72,6 +72,10 @@ tr.now td{color:var(--accent)}
 .stats b{display:block;font-family:var(--display);font-size:1.6rem}
 svg{width:100%;height:auto;display:block}
 svg text{fill:var(--sub);font-size:11px}
+.cat{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:300px;overflow-y:auto;margin-top:8px;padding:3px}
+.cat button{min-height:48px;font-size:.8rem;line-height:1.3;padding:4px 6px;overflow-wrap:anywhere}
+.cat small{display:block;color:var(--sub)}
+.cat button[aria-pressed="true"] small{color:var(--card)}
 details{font-size:.85rem}
 summary{cursor:pointer;min-height:32px}
 a{color:var(--accent);overflow-wrap:anywhere}
@@ -91,8 +95,17 @@ ul{padding-left:1.2em;margin:8px 0 0}
   <section id="exBox">
     <label for="exercise">種目</label>
     <select id="exercise"></select>
+    <details id="catBox">
+      <summary>種目一覧から追加する</summary>
+      <div class="seg" id="catParts"></div>
+      <input type="text" id="catSearch" placeholder="名前で絞り込む（全部位から探す）" aria-label="種目を絞り込む" style="margin:8px 0">
+      <button type="button" id="catAll" style="width:100%"></button>
+      <p class="note" id="catMsg" role="status">押すと追加して選びます。✓の種目をもう一度押すと一覧から外します。</p>
+      <div class="cat" id="catList"></div>
+      <p class="note">ダンベル種目は片手の重量、懸垂やディップスは「体重＋追加した重り」など、毎回同じ数え方で入力してください。ベンチプレス・スクワット・デッドリフト以外は、推定1RMの誤差が大きい可能性があります（推測）。</p>
+    </details>
     <details>
-      <summary>種目を追加する</summary>
+      <summary>一覧にない種目を入力して追加する</summary>
       <div class="addrow">
         <input type="text" id="newEx" maxlength="30" placeholder="例：懸垂" aria-label="追加する種目名">
         <select id="newPart" aria-label="部位"></select>
@@ -282,6 +295,14 @@ const DEFAULT_PART = {"ベンチプレス":"胸","スクワット":"脚","デッ
 const FNAME = {epley:"Epley式", brzycki:"Brzycki式", avg:"2式の平均"};
 const NUMS = {am:[20,300], pm:[20,300], bf:[3,60], p:[0,1000], f:[0,1000], c:[0,1000], min:[0,1000]};
 const TEXTS = {cardio:30, cond:10, memo:500};
+const CATALOG = Object.fromEntries(Object.entries({
+"胸":`ベンチプレス,インクラインベンチプレス,デクラインベンチプレス,ナローグリップベンチプレス,ワイドグリップベンチプレス,足上げベンチプレス,ポーズベンチプレス,テンポベンチプレス,フロアプレス,ボードプレス,ピンプレス,ギロチンプレス,スミスベンチプレス,スミスインクラインプレス,スミスデクラインプレス,ダンベルプレス,インクラインダンベルプレス,デクラインダンベルプレス,ダンベルフロアプレス,ダンベルスクイーズプレス,チェストプレスマシン,インクラインチェストプレス,デクラインチェストプレス,ハンマーストレングスチェストプレス,ダンベルフライ,インクラインダンベルフライ,デクラインダンベルフライ,ペックフライマシン,ケーブルクロスオーバー,ローケーブルフライ,ハイケーブルフライ,ベンチケーブルフライ,ケーブルチェストプレス,ダンベルプルオーバー,ディップス,加重ディップス,アシストディップス,腕立て伏せ,インクラインプッシュアップ,デクラインプッシュアップ,加重プッシュアップ,スベンドプレス,ランドマインチェストプレス`,
+"背中":`デッドリフト,スモウデッドリフト,ハーフデッドリフト,ラックプル,デフィシットデッドリフト,トラップバーデッドリフト,スナッチグリップデッドリフト,スミスデッドリフト,ベントオーバーロウ,アンダーグリップロウ,ペンドレイロウ,イェーツロウ,Tバーロウ,チェストサポートロウ,シールロウ,インクラインダンベルロウ,ワンハンドダンベルロウ,ダンベルベントオーバーロウ,ケトルベルロウ,ランドマインロウ,メドウズロウ,スミスロウ,シーテッドロウ,ワイドグリップシーテッドロウ,ワンハンドケーブルロウ,マシンロウ,ハイロウマシン,ローロウマシン,インバーテッドロウ,懸垂,チンニング（逆手）,ニュートラルグリップ懸垂,加重懸垂,アシスト懸垂,ラットプルダウン,ワイドグリップラットプルダウン,リバースグリップラットプルダウン,ナローグリップラットプルダウン,ビハインドネックラットプルダウン,ワンハンドラットプルダウン,ストレートアームプルダウン,ケーブルプルオーバー,マシンプルオーバー,バックエクステンション,45度バックエクステンション,バックエクステンションマシン,グッドモーニング,スーパーマン`,
+"脚":`スクワット,ハイバースクワット,ローバースクワット,フロントスクワット,ポーズスクワット,ボックススクワット,ピンスクワット,ハーフスクワット,ワイドスタンススクワット,ゼルチャースクワット,オーバーヘッドスクワット,セーフティバースクワット,スミススクワット,ハックスクワット,Vスクワット,ペンデュラムスクワット,ベルトスクワット,ゴブレットスクワット,ダンベルスクワット,シシースクワット,レッグプレス,45度レッグプレス,片脚レッグプレス,ブルガリアンスクワット,スプリットスクワット,フロントランジ,リバースランジ,ウォーキングランジ,サイドランジ,ステップアップ,ピストルスクワット,レッグエクステンション,片脚レッグエクステンション,ライイングレッグカール,シーテッドレッグカール,スタンディングレッグカール,ノルディックハムカール,グルートハムレイズ,ルーマニアンデッドリフト,ダンベルルーマニアンデッドリフト,スティッフレッグデッドリフト,片脚ルーマニアンデッドリフト,ヒップスラスト,スミスヒップスラスト,ヒップスラストマシン,グルートブリッジ,ケーブルキックバック,グルートキックバックマシン,ケーブルプルスルー,ケトルベルスイング,ヒップアブダクション,ヒップアダクション,スタンディングカーフレイズ,シーテッドカーフレイズ,レッグプレスカーフレイズ,ドンキーカーフレイズ,スミスカーフレイズ,ティビアレイズ`,
+"肩":`オーバーヘッドプレス,ミリタリープレス,シーテッドバーベルプレス,ビハインドネックプレス,プッシュプレス,プッシュジャーク,Zプレス,スミスショルダープレス,ダンベルショルダープレス,シーテッドダンベルプレス,片手ダンベルプレス,アーノルドプレス,ケトルベルプレス,ランドマインプレス,ショルダープレスマシン,ハンマーストレングスショルダープレス,ケーブルショルダープレス,パイクプッシュアップ,逆立ち腕立て伏せ,サイドレイズ,シーテッドサイドレイズ,インクラインサイドレイズ,ケーブルサイドレイズ,サイドレイズマシン,フロントレイズ,バーベルフロントレイズ,プレートフロントレイズ,ケーブルフロントレイズ,リアレイズ,インクラインリアレイズ,ケーブルリアレイズ,リバースペックフライ,フェイスプル,ケーブルリバースフライ,Yレイズ,アップライトロウ,ダンベルアップライトロウ,ケーブルアップライトロウ,ハイプル,バーベルシュラッグ,ダンベルシュラッグ,スミスシュラッグ,シュラッグマシン,ケーブルシュラッグ,エクスターナルローテーション,インターナルローテーション,キューバンプレス`,
+"腕":`バーベルカール,EZバーカール,ワイドグリップカール,ダンベルカール,オルタネイトダンベルカール,インクラインダンベルカール,ハンマーカール,クロスボディハンマーカール,ロープハンマーカール,コンセントレーションカール,プリーチャーカール,ダンベルプリーチャーカール,プリーチャーカールマシン,アームカールマシン,スパイダーカール,ドラッグカール,ゾットマンカール,ケーブルカール,ハイケーブルカール,ベイジアンカール,21カール,リバースカール,リストカール,リバースリストカール,ビハインドバックリストカール,リストローラー,ファーマーズウォーク,プレートピンチ,ナローベンチプレス,JMプレス,ライイングトライセプスエクステンション,スカルクラッシャー,ダンベルトライセプスエクステンション,フレンチプレス,オーバーヘッドケーブルエクステンション,トライセプスプレスダウン,ローププレスダウン,リバースグリッププレスダウン,ワンハンドプレスダウン,トライセプスキックバック,ケーブルトライセプスキックバック,トライセプスエクステンションマシン,ディップスマシン,ベンチディップス,トライセプスディップス,ダイヤモンドプッシュアップ,タイトグリッププッシュアップ`
+}).flatMap(([part,s]) => s.split(",").map(n => [n, part])));
+const CAT_PARTS = ["胸","背中","脚","肩","腕"];
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const write = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
@@ -310,7 +331,7 @@ function clean(d){
 let data = clean(read(DATA));
 const persist = () => write(DATA, data);
 const exercises = () => [...new Set([...Object.keys(DEFAULT_PART), ...data.ex, ...data.records.map(x=>x.ex)])];
-const partOf = n => data.part[n] || DEFAULT_PART[n] || "その他";
+const partOf = n => data.part[n] || CATALOG[n] || "その他";
 
 let formula = "epley", tab = "calc", current = "ベンチプレス", armed = null;
 const pref = read(PREF);
@@ -496,6 +517,49 @@ document.querySelectorAll("#formula button").forEach(b => b.addEventListener("cl
 $("step").addEventListener("change", changed);
 $("exercise").addEventListener("change", () => { current = $("exercise").value; changed(); });
 
+let catPart = "胸";
+function catNames(){
+  const q = $("catSearch").value.normalize("NFKC").trim().toLowerCase();
+  return Object.keys(CATALOG).filter(n => q ? n.normalize("NFKC").toLowerCase().includes(q) : CATALOG[n]===catPart);
+}
+function renderCatalog(){
+  const have = new Set(exercises()), names = catNames(), rest = names.filter(n => !have.has(n)).length;
+  press("catParts", $("catSearch").value.trim() ? "" : catPart);
+  $("catAll").textContent = rest ? `表示中の${rest}種目をすべて追加` : "表示中の種目は追加済みです";
+  $("catAll").disabled = !rest;
+  $("catList").innerHTML = names.map(n =>
+    `<button type="button" data-name="${esc(n)}" aria-pressed="${have.has(n)}">${have.has(n) ? "✓ " : ""}${esc(n)}<small>${CATALOG[n]}</small></button>`).join("")
+    || `<p class="note">見つかりません。下の欄に名前を入力して追加できます。</p>`;
+}
+function addFromCatalog(n){
+  if (!exercises().includes(n)) data.ex.push(n);
+  data.part[n] = data.part[n] || CATALOG[n];
+}
+function catChanged(message){
+  const ok = persist();
+  renderExercises(); changed(); renderCatalog();
+  $("catMsg").textContent = ok ? message : saveFailed;
+}
+$("catParts").innerHTML = CAT_PARTS.map(p => `<button type="button" data-v="${p}">${p}</button>`).join("");
+$("catParts").addEventListener("click", e => {
+  if (!e.target.dataset.v) return;
+  catPart = e.target.dataset.v; $("catSearch").value = ""; renderCatalog(); $("catList").scrollTop = 0;
+});
+$("catSearch").addEventListener("input", renderCatalog);
+$("catList").addEventListener("click", e => {
+  const b = e.target.closest("[data-name]");
+  if (!b) return;
+  const n = b.dataset.name, top = $("catList").scrollTop;
+  if (!exercises().includes(n)) { addFromCatalog(n); current = n; catChanged(`「${n}」を追加して選びました。`); }
+  else if (n in DEFAULT_PART || data.records.some(x => x.ex===n)) { current = n; catChanged(`「${n}」を選びました。最初からある種目と記録がある種目は外せません。`); }
+  else { data.ex = data.ex.filter(x => x!==n); delete data.part[n]; catChanged(`「${n}」を外しました。`); }
+  $("catList").scrollTop = top;
+});
+$("catAll").addEventListener("click", () => {
+  const have = new Set(exercises()), add = catNames().filter(n => !have.has(n));
+  add.forEach(addFromCatalog);
+  catChanged(`${add.length}種目を追加しました。`);
+});
 $("newPart").innerHTML = PARTS.map(p => `<option>${p}</option>`).join("");
 $("addEx").addEventListener("click", () => {
   const n = $("newEx").value.trim();
@@ -503,7 +567,7 @@ $("addEx").addEventListener("click", () => {
   if (!exercises().includes(n)) data.ex.push(n);
   data.part[n] = $("newPart").value;
   current = n; $("newEx").value = "";
-  persist(); renderExercises(); changed();
+  persist(); renderExercises(); changed(); renderCatalog();
 });
 
 // 日付を手で変えていなければ、今日を使う
@@ -540,7 +604,7 @@ $("history").addEventListener("click", e => {
   if (!id) return;
   if (armed !== id) { armed = id; renderLog(); return; }
   data.records = data.records.filter(x=>x.id!==id);
-  armed = null; persist(); render();
+  armed = null; persist(); render(); renderCatalog();
 });
 
 ["p","f","c"].forEach(k => $(k).addEventListener("input", renderKcal));
@@ -595,11 +659,12 @@ $("import").addEventListener("click", () => {
   for (const [k,v] of Object.entries(d.days)) { if (!data.days[k]) days++; data.days[k] = {...v, ...data.days[k]}; }
   data.goal = {...d.goal, ...data.goal};
   persist(); $("gBf").value = data.goal.bf ?? ""; $("gDef").value = data.goal.deficit ?? "";
-  renderExercises(); loadDay(); render();
+  renderExercises(); renderCatalog(); loadDay(); render();
   $("backupMsg").textContent = `筋トレ${add.length}件と、からだの記録${days}日分を追加しました。`;
 });
 
 renderExercises();
+renderCatalog();
 loadDay();
 render();
 
