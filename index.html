@@ -4,26 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RM計算機</title>
-<meta name="claude:search" content="筋トレのRM計算機と記録帳。重量と回数から推定1RMと目安重量を表示し、種目ごとの記録と推移グラフを端末内に保存する。スマートフォン向けの1RM電卓・トレーニングログ。">
+<meta name="claude:search" content="筋トレのRM計算機とトレーニング・体づくりの記録帳。推定1RMと前回比、部位別セット数、体重・PFC・有酸素・体調の記録、目標体脂肪率までの日数の目安を端末内で管理するスマートフォン向けアプリ。">
 <meta name="theme-color" content="#c4342b">
 <meta name="apple-mobile-web-app-title" content="RM計算機">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-/* layout: タブ（計算／記録）＋1カラム */
+/* layout: タブ（計算／筋トレ／からだ／目標）＋1カラム */
 :root{
-  --bg:#eef1f4; --card:#ffffff; --ink:#17202b; --sub:#566273; --line:#d5dbe3; --accent:#c4342b; --on-accent:#ffffff;
+  --bg:#eef1f4; --card:#ffffff; --ink:#17202b; --sub:#566273; --line:#d5dbe3; --accent:#c4342b; --on-accent:#ffffff; --up:#1d7a46;
   --display:"Bahnschrift","Avenir Next Condensed","Roboto Condensed",sans-serif;
   --body:system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#12161c; --card:#1b212a; --ink:#e8edf3; --sub:#9aa6b6; --line:#313a47; --accent:#ff6a5e; --on-accent:#1a0b09; color-scheme:dark;
+    --bg:#12161c; --card:#1b212a; --ink:#e8edf3; --sub:#9aa6b6; --line:#313a47; --accent:#ff6a5e; --on-accent:#1a0b09; --up:#5fd08f; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#12161c; --card:#1b212a; --ink:#e8edf3; --sub:#9aa6b6; --line:#313a47; --accent:#ff6a5e; --on-accent:#1a0b09; color-scheme:dark;
+  --bg:#12161c; --card:#1b212a; --ink:#e8edf3; --sub:#9aa6b6; --line:#313a47; --accent:#ff6a5e; --on-accent:#1a0b09; --up:#5fd08f; color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -31,27 +31,34 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);line
 main{max-width:460px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
 h1{margin:0;font-size:1.15rem}
 h2{margin:0 0 8px;font-size:.95rem}
+h3{margin:14px 0 2px;font-size:.9rem}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
 label,.label{display:block;font-size:.8rem;color:var(--sub);margin-bottom:4px}
 .fields{display:flex;flex-direction:column;gap:12px}
 .stepper{display:grid;grid-template-columns:64px 1fr 64px;gap:8px}
 input,select,button,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);min-height:48px;min-width:0}
 button{cursor:pointer;touch-action:manipulation;padding:0 10px}
+button:disabled{opacity:.5}
 .stepper button{font-size:1.5rem}
 .stepper input{text-align:center;font-family:var(--display);font-size:2rem;font-weight:600;width:100%}
-select,input[type=date],input[type=text],textarea{width:100%;padding:0 8px;font-size:1rem}
+select,input[type=date],input[type=text],input.f,textarea{width:100%;padding:0 8px;font-size:1rem}
 textarea{min-height:90px;padding:8px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .seg button{font-size:.85rem;padding:0 4px}
 button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700;width:100%}
-.addrow{display:grid;grid-template-columns:1fr auto;gap:8px}
+.addrow{display:grid;grid-template-columns:1fr auto auto;gap:6px}
+.addrow select{width:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .result{border-top:6px solid var(--accent);text-align:center}
 .big{font-family:var(--display);font-weight:700;font-size:4.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .big small{font-size:1.6rem;margin-left:4px}
 .note{margin:4px 0 0;font-size:.8rem;color:var(--sub)}
 .warn{color:var(--accent);font-weight:600}
+.up{color:var(--up);font-weight:700}
+.down{color:var(--accent);font-weight:700}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
@@ -59,9 +66,10 @@ th{font-size:.75rem;color:var(--sub);font-weight:400}
 .loads td:last-child{font-family:var(--display);font-size:1.35rem;font-weight:600}
 tr.now td{color:var(--accent)}
 .log td{font-size:.85rem}
-.log button{min-height:40px;font-size:.8rem}
+.log button,.days button{min-height:40px;font-size:.8rem}
+.days button{width:100%;text-align:left;padding:6px 10px;margin-top:6px;overflow-wrap:anywhere}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stats b{display:block;font-family:var(--display);font-size:1.8rem}
+.stats b{display:block;font-family:var(--display);font-size:1.6rem}
 svg{width:100%;height:auto;display:block}
 svg text{fill:var(--sub);font-size:11px}
 details{font-size:.85rem}
@@ -75,22 +83,25 @@ ul{padding-left:1.2em;margin:8px 0 0}
   <h1>RM計算機</h1>
   <nav class="seg" id="tabs">
     <button type="button" data-v="calc">計算</button>
-    <button type="button" data-v="log">記録</button>
+    <button type="button" data-v="log">筋トレ</button>
+    <button type="button" data-v="body">からだ</button>
+    <button type="button" data-v="goal">目標</button>
   </nav>
 
-  <section>
+  <section id="exBox">
     <label for="exercise">種目</label>
     <select id="exercise"></select>
     <details>
       <summary>種目を追加する</summary>
       <div class="addrow">
-        <input type="text" id="newEx" maxlength="30" placeholder="例：オーバーヘッドプレス" aria-label="追加する種目名">
+        <input type="text" id="newEx" maxlength="30" placeholder="例：懸垂" aria-label="追加する種目名">
+        <select id="newPart" aria-label="部位"></select>
         <button type="button" id="addEx">追加</button>
       </div>
     </details>
   </section>
 
-  <div id="calc" style="display:contents">
+  <div id="calc">
     <section class="fields">
       <div>
         <label for="weight">重量（kg）</label>
@@ -131,10 +142,11 @@ ul{padding-left:1.2em;margin:8px 0 0}
       <span class="label">推定1RM</span>
       <div class="big"><span id="rm">—</span><small>kg</small></div>
       <p class="note" id="both"></p>
+      <p class="note" id="vs"></p>
       <p class="note warn" id="warn"></p>
       <label for="date" style="text-align:left;margin-top:10px">日付</label>
       <input type="date" id="date">
-      <button type="button" class="primary" id="save" style="margin-top:8px">この結果を記録する</button>
+      <button type="button" class="primary" id="save" style="margin-top:8px">このセットを記録する</button>
       <p class="note" id="saved" role="status"></p>
     </section>
 
@@ -149,19 +161,75 @@ ul{padding-left:1.2em;margin:8px 0 0}
     </section>
   </div>
 
-  <div id="log" style="display:contents">
+  <div id="log">
     <section>
       <div class="stats">
         <div><span class="label">自己ベスト（推定1RM）</span><b id="best">—</b></div>
-        <div><span class="label">直近の記録（推定1RM）</span><b id="last">—</b></div>
+        <div><span class="label">直近の日の最高</span><b id="last">—</b></div>
       </div>
       <div id="chart"></div>
       <p class="note" id="basis"></p>
     </section>
     <section>
-      <h2>記録一覧</h2>
-      <table class="log"><thead><tr><th>日付</th><th>重量×回数</th><th>推定1RM</th><th></th></tr></thead><tbody id="rows"></tbody></table>
-      <p class="note" id="empty">この種目の記録はまだありません。「計算」タブで記録できます。</p>
+      <h2>日ごとの記録と前回比</h2>
+      <div id="history"></div>
+    </section>
+    <section>
+      <h2>直近7日間の部位別セット数（全種目）</h2>
+      <table><tbody id="volume"></tbody></table>
+    </section>
+  </div>
+
+  <div id="body">
+    <section class="fields">
+      <div><label for="bDate">日付</label><input type="date" id="bDate"></div>
+      <p class="note" style="margin:0">全部埋めなくても保存できます。</p>
+      <div class="three">
+        <div><label for="am">朝の体重 kg</label><input class="f" id="am" inputmode="decimal"></div>
+        <div><label for="pm">夜の体重 kg</label><input class="f" id="pm" inputmode="decimal"></div>
+        <div><label for="bf">体脂肪率 %</label><input class="f" id="bf" inputmode="decimal"></div>
+      </div>
+      <div>
+        <div class="three">
+          <div><label for="p">P たんぱく質 g</label><input class="f" id="p" inputmode="decimal"></div>
+          <div><label for="f">F 脂質 g</label><input class="f" id="f" inputmode="decimal"></div>
+          <div><label for="c">C 炭水化物 g</label><input class="f" id="c" inputmode="decimal"></div>
+        </div>
+        <p class="note" id="kcal"></p>
+      </div>
+      <div class="two">
+        <div><label for="cardio">有酸素の種類</label><input type="text" id="cardio" maxlength="30"></div>
+        <div><label for="min">時間（分）</label><input class="f" id="min" inputmode="numeric"></div>
+      </div>
+      <div><label for="cond">体調</label>
+        <select id="cond"><option value="">未選択</option><option>絶好調</option><option>ふつう</option><option>疲れ気味</option><option>不調</option></select></div>
+      <div><label for="memo">メモ・予定</label><textarea id="memo" maxlength="500"></textarea></div>
+      <button type="button" class="primary" id="bSave">この日の記録を保存する</button>
+      <p class="note" id="bMsg" role="status" style="margin:0"></p>
+    </section>
+    <section>
+      <h2>体重の推移</h2>
+      <div class="stats">
+        <div><span class="label">直近7日の平均</span><b id="avg7">—</b></div>
+        <div><span class="label">その前の7日との差</span><b id="diff7">—</b></div>
+      </div>
+      <div id="wChart"></div>
+      <p class="note">朝と夜の両方があるときは、その平均を1日の体重にします。</p>
+    </section>
+    <section>
+      <h2>最近の記録（押すと編集）</h2>
+      <div class="days" id="days"></div>
+    </section>
+  </div>
+
+  <div id="goal">
+    <section class="fields">
+      <div class="two">
+        <div><label for="gBf">目標の体脂肪率 %</label><input class="f" id="gBf" inputmode="decimal"></div>
+        <div><label for="gDef">1日の不足カロリー kcal</label><input class="f" id="gDef" inputmode="numeric"></div>
+      </div>
+      <p class="note" style="margin:0">不足カロリーは「消費 − 摂取」の見込みを自分で入力します。</p>
+      <div id="gOut" aria-live="polite"></div>
     </section>
     <section>
       <details>
@@ -184,6 +252,10 @@ ul{padding-left:1.2em;margin:8px 0 0}
         <li>Brzycki式：重量 × 36 ÷（37 − 回数）<br>Brzycki, M. (1993). Strength testing: predicting a one-rep max from reps-to-fatigue. <i>JOPERD</i>, 64(1), 88–90.</li>
         <li>式の確認元（二次情報。原典は未確認）：<a href="https://en.wikipedia.org/wiki/One-repetition_maximum">Wikipedia: One-repetition maximum</a></li>
         <li>1回のときは、挙げた重量をそのまま1RMとします。「2式の平均」はこのアプリ独自の表示で、研究で検証された式ではありません。</li>
+        <li>カロリー：P×4 ＋ F×9 ＋ C×4（Atwaterの一般係数。<a href="https://www.fao.org/4/y5022e/y5022e04.htm">FAO Food and Nutrition Paper 77</a>）</li>
+        <li>目標体重：除脂肪体重 ÷（1 − 目標体脂肪率）。除脂肪体重が変わらないと仮定した計算です。</li>
+        <li>日数：減らす体重 × 7700kcal ÷ 1日の不足カロリー。7700kcal/kgは「3500kcal/ポンド」の換算で、体脂肪が少ない人ほどずれます（<a href="https://pubmed.ncbi.nlm.nih.gov/17848938/">Hall, 2008</a>）。停滞や代謝の変化は考慮していません。</li>
+        <li>減量ペースの目安：週に体重の0.5〜1%（ボディビル大会の減量を対象にした総説 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492">Helms ら, 2014</a>）</li>
       </ul>
     </details>
     <p class="note" id="offline"></p>
@@ -205,20 +277,42 @@ const floorTo = (x,s) => Math.floor(x/s + 1e-9)*s;
 
 const $ = id => document.getElementById(id);
 const PREF = "rm-calc-v1", DATA = "rm-calc-records-v1";
-const DEFAULT_EX = ["ベンチプレス","スクワット","デッドリフト"];
+const PARTS = ["胸","背中","脚","肩","腕","腹","その他"];
+const DEFAULT_PART = {"ベンチプレス":"胸","スクワット":"脚","デッドリフト":"背中"};
 const FNAME = {epley:"Epley式", brzycki:"Brzycki式", avg:"2式の平均"};
+const NUMS = {am:[20,300], pm:[20,300], bf:[3,60], p:[0,1000], f:[0,1000], c:[0,1000], min:[0,1000]};
+const TEXTS = {cardio:30, cond:10, memo:500};
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const write = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
+const isDate = s => typeof s==="string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const validName = s => typeof s==="string" && s.trim().length>0 && s.length<=30;
-const validRec = x => x && typeof x.id==="string" && validName(x.ex) && /^\d{4}-\d{2}-\d{2}$/.test(x.date)
+const validRec = x => x && typeof x.id==="string" && validName(x.ex) && isDate(x.date)
   && x.w>0 && x.w<=1000 && Number.isInteger(x.r) && x.r>=1 && x.r<=30;
+const inRange = (k,v) => typeof v==="number" && v>=NUMS[k][0] && v<=NUMS[k][1];
 
-let data = read(DATA) || {};
-data = { ex: Array.isArray(data.ex) ? data.ex.filter(validName) : [], records: Array.isArray(data.records) ? data.records.filter(validRec) : [] };
-const exercises = () => [...new Set([...DEFAULT_EX, ...data.ex, ...data.records.map(x=>x.ex)])];
+// 保存データや貼り付けられた文字列は、使える項目だけを取り出す
+function clean(d){
+  d = d || {};
+  const out = {ex: Array.isArray(d.ex) ? d.ex.filter(validName) : [], records: Array.isArray(d.records) ? d.records.filter(validRec) : [], part:{}, days:{}, goal:{}};
+  for (const [n,v] of Object.entries(d.part || {})) if (validName(n) && PARTS.includes(v)) out.part[n] = v;
+  for (const [date,day] of Object.entries(d.days || {})) {
+    if (!isDate(date) || !day) continue;
+    const o = {};
+    for (const k in NUMS) if (inRange(k, day[k])) o[k] = day[k];
+    for (const k in TEXTS) if (typeof day[k]==="string" && day[k]) o[k] = day[k].slice(0, TEXTS[k]);
+    if (Object.keys(o).length) out.days[date] = o;
+  }
+  if (inRange("bf", d.goal?.bf)) out.goal.bf = d.goal.bf;
+  if (d.goal?.deficit>0 && d.goal.deficit<=3000) out.goal.deficit = d.goal.deficit;
+  return out;
+}
+let data = clean(read(DATA));
+const persist = () => write(DATA, data);
+const exercises = () => [...new Set([...Object.keys(DEFAULT_PART), ...data.ex, ...data.records.map(x=>x.ex)])];
+const partOf = n => data.part[n] || DEFAULT_PART[n] || "その他";
 
-let formula = "epley", tab = "calc", current = DEFAULT_EX[0], armed = null;
+let formula = "epley", tab = "calc", current = "ベンチプレス", armed = null;
 const pref = read(PREF);
 if (pref) {
   $("weight").value = pref.w ?? 60; $("reps").value = pref.r ?? 8; $("step").value = pref.s ?? "2.5";
@@ -226,21 +320,36 @@ if (pref) {
   if (pref.ex) current = pref.ex;
 }
 
-const num = id => parseFloat($(id).value.normalize("NFKC").replace(",", "."));
+const parse = s => { const t = String(s).normalize("NFKC").trim().replace(",", "."); return t==="" ? null : Number(t); };
+const num = id => parse($(id).value) ?? NaN;
 const fmt = x => String(Math.round(x*100)/100);
+const signed = x => `${x>0 ? "+" : x<0 ? "−" : "±"}${Math.abs(x).toFixed(1)}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+const iso = d => new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const today = () => iso(new Date());
+const daysAgo = n => { const d = new Date(); d.setDate(d.getDate()-n); return iso(d); };
 const row = (cls, ...cells) => `<tr class="${cls}">${cells.map(c=>`<td>${c}</td>`).join("")}</tr>`;
 const press = (id, v) => document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute("aria-pressed", b.dataset.v===v));
 const input = () => {
   const w = num("weight"), r = num("reps");
   return (w>0 && w<=1000 && Number.isInteger(r) && r>=1 && r<=30) ? {w, r} : null;
 };
+const e1rm = x => oneRM(formula, x.w, x.r);
+// 選択中の種目を日付ごとにまとめる（古い順）
+function sessions(){
+  const m = new Map();
+  data.records.filter(x=>x.ex===current).sort((a,b)=>a.date.localeCompare(b.date))
+    .forEach(x => { if (!m.has(x.date)) m.set(x.date, []); m.get(x.date).push(x); });
+  return [...m].map(([date,sets]) => ({date, sets, best: Math.max(...sets.map(e1rm))}));
+}
 
 function renderExercises(){
   const list = exercises();
   if (!list.includes(current)) current = list[0];
-  $("exercise").innerHTML = list.map(n => `<option>${esc(n)}</option>`).join("");
+  $("exercise").innerHTML = PARTS.map(p => {
+    const names = list.filter(n => partOf(n)===p);
+    return names.length ? `<optgroup label="${p}">${names.map(n => `<option>${esc(n)}</option>`).join("")}</optgroup>` : "";
+  }).join("");
   $("exercise").value = current;
 }
 
@@ -249,13 +358,23 @@ function renderCalc(){
   const v = input(), step = parseFloat($("step").value);
   $("save").disabled = !v;
   if (!v) {
-    $("rm").textContent = "—"; $("both").textContent = ""; $("byReps").innerHTML = ""; $("byPct").innerHTML = "";
+    ["both","vs","byReps","byPct"].forEach(id => $(id).textContent = "");
+    $("rm").textContent = "—";
     $("warn").textContent = "重量は0より大きく1000kg以下、回数は1〜30の整数で入力してください。";
     return;
   }
   const m = oneRM(formula, v.w, v.r);
   $("rm").textContent = m.toFixed(1);
   $("both").textContent = `Epley ${oneRM("epley",v.w,v.r).toFixed(1)} kg ／ Brzycki ${oneRM("brzycki",v.w,v.r).toFixed(1)} kg`;
+  const date = $("date").value || today();
+  const prev = sessions().filter(s => s.date < date).pop();
+  if (prev) {
+    const d = m - prev.best;
+    let need = 1;
+    while (need<=30 && oneRM(formula, v.w, need) <= prev.best + 0.05) need++;
+    $("vs").innerHTML = `前回（${prev.date}）の最高 ${prev.best.toFixed(1)} kg との差 <span class="${d>0.05?"up":d<-0.05?"down":""}">${signed(d)} kg</span><br>`
+      + (need<=30 ? `${fmt(v.w)}kgなら${need}回以上で前回を上回ります。` : `${fmt(v.w)}kgでは30回以内で前回を上回れません。`);
+  } else $("vs").textContent = "";
   $("warn").textContent = v.r>10 ? "11回以上は誤差が大きくなりやすいため、参考程度にしてください。" : "";
   $("byReps").innerHTML = [1,2,3,4,5,6,8,10,12,15].map(n => {
     const l = loadFor(formula,m,n);
@@ -265,47 +384,105 @@ function renderCalc(){
   write(PREF, {w:$("weight").value, r:$("reps").value, s:$("step").value, f:formula, ex:current});
 }
 
-function chart(points){
+function chart(points, label){
   if (points.length < 2) return "";
   const W=400, H=160, L=40, R=10, T=12, B=24;
-  const ys = points.map(p=>p.y), min = Math.min(...ys), max = Math.max(...ys), span = max-min || 1;
+  const ys = points.map(p=>p.y), min = Math.min(...ys), max = Math.max(...ys);
   const t = points.map(p=>Date.parse(p.date)), t0 = t[0], ts = t[t.length-1]-t0;
   const x = i => L + (W-L-R) * (ts ? (t[i]-t0)/ts : i/(points.length-1));
-  const y = v => max===min ? (T+H-B)/2 : T + (H-T-B) * (max-v)/span;
-  const xy = points.map((p,i)=>`${x(i).toFixed(1)},${y(p.y).toFixed(1)}`);
+  const y = v => max===min ? (T+H-B)/2 : T + (H-T-B) * (max-v)/(max-min);
+  const xy = points.map((p,i)=>[x(i).toFixed(1), y(p.y).toFixed(1)]);
   const ticks = (max===min ? [max] : [max,min]).map(v =>
     `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-4}" y="${y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="推定1RMの推移">${ticks}
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${ticks}
     <polyline points="${xy.join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
-    ${xy.map(p=>`<circle cx="${p.split(",")[0]}" cy="${p.split(",")[1]}" r="3.5" fill="var(--accent)"/>`).join("")}
+    ${xy.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="3" fill="var(--accent)"/>`).join("")}
     <text x="${L}" y="${H-6}">${points[0].date}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${points[points.length-1].date}</text></svg>`;
 }
 
 function renderLog(){
-  const list = data.records.filter(x=>x.ex===current).sort((a,b)=>a.date.localeCompare(b.date));
-  const rm = x => oneRM(formula, x.w, x.r);
-  $("best").textContent = list.length ? `${Math.max(...list.map(rm)).toFixed(1)} kg` : "—";
-  $("last").textContent = list.length ? `${rm(list[list.length-1]).toFixed(1)} kg` : "—";
-  const byDay = new Map();
-  list.forEach(x => byDay.set(x.date, Math.max(byDay.get(x.date) || 0, rm(x))));
-  $("chart").innerHTML = chart([...byDay].map(([date,y])=>({date,y})));
-  $("basis").textContent = `推定1RMは「計算」タブで選んだ${FNAME[formula]}で表示しています。グラフは各日の最高値で、2日分以上の記録で表示されます。`;
-  $("rows").innerHTML = [...list].reverse().map(x => row("", x.date, `${fmt(x.w)}kg×${x.r}`, rm(x).toFixed(1),
-    `<button type="button" data-del="${esc(x.id)}">${armed===x.id ? "本当に削除" : "削除"}</button>`)).join("");
-  $("empty").hidden = list.length>0;
+  const list = sessions();
+  $("best").textContent = list.length ? `${Math.max(...list.map(s=>s.best)).toFixed(1)} kg` : "—";
+  $("last").textContent = list.length ? `${list[list.length-1].best.toFixed(1)} kg` : "—";
+  $("chart").innerHTML = chart(list.map(s=>({date:s.date, y:s.best})), "推定1RMの推移");
+  $("basis").textContent = `${FNAME[formula]}で計算しています。グラフは各日の最高値で、2日分以上の記録で表示されます。前回比の小さな差は、体調や推定の誤差の範囲かもしれません。`;
+  $("history").innerHTML = list.map((s,i) => {
+    const d = i ? s.best - list[i-1].best : null;
+    const cmp = d===null ? "" : `　前回比 <span class="${d>0.05?"up":d<-0.05?"down":""}">${signed(d)} kg（${signed(d/list[i-1].best*100)}%）</span>`;
+    const vol = s.sets.reduce((a,x)=>a+x.w*x.r, 0);
+    return `<h3>${s.date}</h3><p class="note">最高 ${s.best.toFixed(1)} kg${cmp}<br>${s.sets.length}セット・総挙上量 ${fmt(vol)} kg</p>
+      <table class="log"><tbody>${s.sets.map((x,n) => row("", `${n+1}. ${fmt(x.w)}kg×${x.r}`, `${e1rm(x).toFixed(1)} kg`,
+        `<button type="button" data-del="${esc(x.id)}">${armed===x.id ? "本当に削除" : "削除"}</button>`)).join("")}</tbody></table>`;
+  }).reverse().join("") || `<p class="note">この種目の記録はまだありません。「計算」タブで記録できます。</p>`;
+  const since = daysAgo(6), now = today();
+  const week = data.records.filter(x => x.date>=since && x.date<=now);
+  $("volume").innerHTML = PARTS.map(p => [p, week.filter(x=>partOf(x.ex)===p).length]).filter(([,n])=>n)
+    .map(([p,n]) => row("", p, `${n}セット`)).join("") || row("", "直近7日間の記録はありません。");
+}
+
+const dayWeight = d => { const a = [d.am, d.pm].filter(v => v!==undefined); return a.length ? mean(a) : null; };
+const weights = () => Object.keys(data.days).sort().map(date => ({date, y: dayWeight(data.days[date])})).filter(p => p.y!==null);
+
+function renderBody(){
+  const ws = weights();
+  const avg = (from,to) => { const a = ws.filter(p => p.date>=daysAgo(from) && p.date<=daysAgo(to)).map(p=>p.y); return a.length ? mean(a) : null; };
+  const a = avg(6,0), b = avg(13,7);
+  $("avg7").textContent = a===null ? "—" : `${a.toFixed(1)} kg`;
+  $("diff7").textContent = a===null || b===null ? "—" : `${signed(a-b)} kg`;
+  $("wChart").innerHTML = chart(ws.slice(-90), "体重の推移");
+  $("days").innerHTML = Object.keys(data.days).sort().reverse().slice(0,14).map(date => {
+    const d = data.days[date], w = dayWeight(d);
+    const parts = [
+      w!==null && `${w.toFixed(1)}kg`, d.bf!==undefined && `体脂肪${fmt(d.bf)}%`,
+      (d.p!==undefined || d.f!==undefined || d.c!==undefined) && `${Math.round(kcalOf(d))}kcal`,
+      (d.cardio || d.min!==undefined) && `有酸素 ${d.cardio||""}${d.min!==undefined ? ` ${d.min}分` : ""}`, d.cond, d.memo
+    ].filter(Boolean);
+    return `<button type="button" data-day="${date}"><b>${date}</b><br>${esc(parts.join("／"))}</button>`;
+  }).join("") || `<p class="note">まだ記録がありません。</p>`;
+}
+
+const kcalOf = d => (d.p||0)*4 + (d.f||0)*9 + (d.c||0)*4;
+function renderKcal(){
+  const d = {p: parse($("p").value) || 0, f: parse($("f").value) || 0, c: parse($("c").value) || 0};
+  $("kcal").textContent = d.p||d.f||d.c ? `入力したPFCの合計：${Math.round(kcalOf(d))} kcal` : "";
+}
+function loadDay(){
+  const d = data.days[$("bDate").value] || {};
+  [...Object.keys(NUMS), ...Object.keys(TEXTS)].forEach(k => $(k).value = d[k] ?? "");
+  renderKcal();
+}
+
+function renderGoal(){
+  const ws = weights(), lastW = ws[ws.length-1];
+  const bfDate = Object.keys(data.days).filter(k => data.days[k].bf!==undefined).sort().pop();
+  const {bf:target, deficit} = data.goal;
+  const say = t => $("gOut").innerHTML = `<p class="note">${t}</p>`;
+  if (!lastW || !bfDate) return say("「からだ」タブで体重と体脂肪率を記録すると、ここに計算結果が出ます。");
+  const w = lastW.y, bf = data.days[bfDate].bf, lean = w*(1-bf/100);
+  const now = `<p class="note">体重 ${w.toFixed(1)}kg（${lastW.date}）・体脂肪率 ${fmt(bf)}%（${bfDate}）<br>除脂肪体重 ${lean.toFixed(1)}kg ／ 体脂肪量 ${(w-lean).toFixed(1)}kg</p>`;
+  if (target===undefined) return $("gOut").innerHTML = now + `<p class="note">目標の体脂肪率を入力してください。</p>`;
+  const goalW = lean/(1-target/100), lose = w-goalW;
+  if (lose<=0) return $("gOut").innerHTML = now + `<p class="note">今の記録は目標の体脂肪率に届いています。</p>`;
+  let html = now + `<div class="stats"><div><span class="label">目標体重</span><b>${goalW.toFixed(1)} kg</b></div><div><span class="label">あと</span><b>${lose.toFixed(1)} kg</b></div></div>`;
+  if (deficit) {
+    const days = Math.ceil(lose*7700/deficit), pace = deficit*7/7700;
+    html += `<div class="stats"><div><span class="label">目安の日数</span><b>${days}日</b></div><div><span class="label">週数</span><b>${(days/7).toFixed(1)}週</b></div></div>
+      <p class="note">週に約${pace.toFixed(2)}kg（体重の${(pace/w*100).toFixed(1)}%）のペースです。体脂肪計の値や実際の減り方には誤差があります。</p>`;
+    if (pace/w > 0.01) html += `<p class="note warn">週に体重の1%を超えるペースは筋肉が落ちやすいとされます。不足カロリーを減らすことを検討してください。</p>`;
+  } else html += `<p class="note">1日の不足カロリーを入力すると、日数の目安が出ます。</p>`;
+  $("gOut").innerHTML = html;
 }
 
 function render(){
   press("tabs", tab);
-  $("calc").style.display = tab==="calc" ? "contents" : "none";
-  $("log").style.display = tab==="log" ? "contents" : "none";
-  renderCalc(); renderLog();
+  ["calc","log","body","goal"].forEach(id => $(id).style.display = tab===id ? "contents" : "none");
+  $("exBox").hidden = !(tab==="calc" || tab==="log");
+  renderCalc(); renderLog(); renderBody(); renderGoal();
 }
 
-const persist = () => write(DATA, data);
 const changed = () => { $("saved").textContent = ""; armed = null; render(); };
 
-document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => { tab = b.dataset.v; changed(); }));
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => { tab = b.dataset.v; $("bMsg").textContent = ""; changed(); }));
 document.querySelectorAll(".stepper button").forEach(b => b.addEventListener("click", () => {
   const id = b.dataset.for, dir = +b.dataset.dir;
   const delta = id==="weight" ? parseFloat($("step").value) : 1;
@@ -319,18 +496,30 @@ document.querySelectorAll("#formula button").forEach(b => b.addEventListener("cl
 $("step").addEventListener("change", changed);
 $("exercise").addEventListener("change", () => { current = $("exercise").value; changed(); });
 
+$("newPart").innerHTML = PARTS.map(p => `<option>${p}</option>`).join("");
 $("addEx").addEventListener("click", () => {
   const n = $("newEx").value.trim();
   if (!validName(n)) return;
   if (!exercises().includes(n)) data.ex.push(n);
+  data.part[n] = $("newPart").value;
   current = n; $("newEx").value = "";
   persist(); renderExercises(); changed();
 });
 
-// 日付を手で変えていなければ、記録する時点の今日を使う
-let dateEdited = false;
-$("date").value = today();
-$("date").addEventListener("change", () => { dateEdited = !!$("date").value; });
+// 日付を手で変えていなければ、今日を使う
+let dateEdited = false, bDateEdited = false;
+$("date").value = $("bDate").value = today();
+$("date").addEventListener("change", () => { dateEdited = !!$("date").value; changed(); });
+$("bDate").addEventListener("change", () => { bDateEdited = !!$("bDate").value; $("bMsg").textContent = ""; loadDay(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  if (!dateEdited) $("date").value = today();
+  if (!bDateEdited && $("bDate").value !== today()) { $("bDate").value = today(); loadDay(); }
+  render();
+});
+
+const saveFailed = "この環境では端末に保存できません。画面を閉じると記録は消えます。";
+const keepStorage = () => { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); };
 
 $("save").addEventListener("click", () => {
   const v = input();
@@ -340,19 +529,51 @@ $("save").addEventListener("click", () => {
   if (!validRec(rec)) { $("saved").textContent = "日付を入力してください。"; return; }
   data.records.push(rec);
   const ok = persist();
-  if (ok && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  if (ok) keepStorage();
   render();
-  $("saved").textContent = ok ? `${current}：${fmt(v.w)}kg×${v.r}回を記録しました。`
-    : "この環境では端末に保存できません。画面を閉じると記録は消えます。";
+  const n = data.records.filter(x => x.ex===current && x.date===rec.date).length;
+  $("saved").textContent = ok ? `${current}：${fmt(v.w)}kg×${v.r}回を記録しました（この日${n}セット目）。` : saveFailed;
 });
 
-$("rows").addEventListener("click", e => {
+$("history").addEventListener("click", e => {
   const id = e.target.dataset.del;
   if (!id) return;
   if (armed !== id) { armed = id; renderLog(); return; }
   data.records = data.records.filter(x=>x.id!==id);
-  armed = null; persist(); renderLog();
+  armed = null; persist(); render();
 });
+
+["p","f","c"].forEach(k => $(k).addEventListener("input", renderKcal));
+$("bSave").addEventListener("click", () => {
+  const date = $("bDate").value;
+  if (!date) { $("bMsg").textContent = "日付を入力してください。"; return; }
+  const day = {};
+  for (const k in NUMS) {
+    const v = parse($(k).value);
+    if (v===null) continue;
+    if (!inRange(k, v)) { $("bMsg").textContent = `「${$(k).previousElementSibling.textContent}」は${NUMS[k][0]}〜${NUMS[k][1]}の数字で入力してください。`; return; }
+    day[k] = v;
+  }
+  for (const k in TEXTS) { const v = $(k).value.trim(); if (v) day[k] = v; }
+  if (Object.keys(day).length) data.days[date] = day; else delete data.days[date];
+  const ok = persist();
+  if (ok) keepStorage();
+  render();
+  $("bMsg").textContent = ok ? (data.days[date] ? `${date}の記録を保存しました。` : `${date}の記録は空になりました。`) : saveFailed;
+});
+$("days").addEventListener("click", e => {
+  const b = e.target.closest("[data-day]");
+  if (!b) return;
+  $("bDate").value = b.dataset.day; bDateEdited = true; loadDay();
+  $("bMsg").textContent = `${b.dataset.day}の記録を編集中です。`;
+  $("bDate").scrollIntoView({block:"center"});
+});
+
+$("gBf").value = data.goal.bf ?? ""; $("gDef").value = data.goal.deficit ?? "";
+["gBf","gDef"].forEach(id => $(id).addEventListener("input", () => {
+  data.goal = clean({goal:{bf: parse($("gBf").value), deficit: parse($("gDef").value)}}).goal;
+  persist(); renderGoal();
+}));
 
 $("export").addEventListener("click", async () => {
   $("backup").value = JSON.stringify(data);
@@ -363,15 +584,23 @@ $("import").addEventListener("click", () => {
   let d;
   try { d = JSON.parse($("backup").value); } catch (e) {}
   if (!d || !Array.isArray(d.records)) { $("backupMsg").textContent = "読み込めませんでした。書き出した文字列をそのまま貼り付けてください。"; return; }
+  d = clean(d);
+  // 端末にある内容を優先し、無いものだけを足す
   const have = new Set(data.records.map(x=>x.id));
-  const add = d.records.filter(x => validRec(x) && !have.has(x.id));
+  const add = d.records.filter(x => !have.has(x.id));
   data.records.push(...add);
-  (Array.isArray(d.ex) ? d.ex : []).filter(validName).forEach(n => { if (!data.ex.includes(n)) data.ex.push(n); });
-  persist(); renderExercises(); render();
-  $("backupMsg").textContent = `${add.length}件の記録を追加しました。`;
+  data.ex = [...new Set([...data.ex, ...d.ex])];
+  data.part = {...d.part, ...data.part};
+  let days = 0;
+  for (const [k,v] of Object.entries(d.days)) { if (!data.days[k]) days++; data.days[k] = {...v, ...data.days[k]}; }
+  data.goal = {...d.goal, ...data.goal};
+  persist(); $("gBf").value = data.goal.bf ?? ""; $("gDef").value = data.goal.deficit ?? "";
+  renderExercises(); loadDay(); render();
+  $("backupMsg").textContent = `筋トレ${add.length}件と、からだの記録${days}日分を追加しました。`;
 });
 
 renderExercises();
+loadDay();
 render();
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
