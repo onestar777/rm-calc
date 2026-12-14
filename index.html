@@ -398,7 +398,7 @@ function renderCalc(){
       + (need<=40 ? `${fmt(v.w)}kgなら${need}回以上で前回を上回ります。` : `${fmt(v.w)}kgでは40回以内で前回を上回れません。`);
   } else $("vs").textContent = "";
   $("warn").textContent = v.r>10 ? "11回以上は誤差が大きくなりやすいため、参考程度にしてください。" : "";
-  $("byReps").innerHTML = [1,2,3,4,5,6,8,10,12,15].map(n => {
+  $("byReps").innerHTML = Array.from({length:30}, (_,i)=>i+1).map(n => {
     const l = loadFor(formula,m,n);
     return row(n===v.r ? "now" : "", `${n}回`, `${Math.round(l/m*100)}%`, fmt(floorTo(l,step)));
   }).join("");
